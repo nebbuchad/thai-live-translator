@@ -14,7 +14,7 @@ set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 if(ANDROID_ABI STREQUAL "arm64-v8a")
-    # Every phone with enough memory for this model has these instructions.
+    # LlamaModel.available checks for these instructions before loading.
     set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod" CACHE STRING "" FORCE)
 endif()
 
@@ -24,8 +24,8 @@ if(LLAMA_CPP_DIR)
 else()
     include(FetchContent)
     FetchContent_Declare(llama_cpp
-        # tag b13758
-        URL https://github.com/ggml-org/llama.cpp/archive/df263f8d224348370e1c5cd0cab7cd04c863f953.tar.gz)
+        # Pull request 22836 (not merged yet): adds the STQ1_0 format of the 1.25-bit model
+        URL https://github.com/ggml-org/llama.cpp/archive/1e411d8f5a1e23525fa3265dfb4bd76265465397.tar.gz)
     FetchContent_MakeAvailable(llama_cpp)
 endif()
 

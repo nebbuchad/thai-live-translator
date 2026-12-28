@@ -39,7 +39,7 @@ class QualityTest {
         assertNull(TranslationPrompt.check("Hier ist eine lange Erklärung. ".repeat(3) + "x", "ดี", "de"))
         assertNull(TranslationPrompt.check("ja genau ".repeat(8), "ใช่ครับ ".repeat(10), "de"))
         assertEquals("500", TranslationPrompt.check("500", "ห้าร้อย", "th"))
-        assertTrue(TranslationPrompt.build("Hallo", "th").contains("into Thai."))
+        assertTrue(TranslationPrompt.build("Hallo", "th").contains("into Thai,"))
     }
 
     private class Model(var delay: Long = 0, var answer: String = "สวัสดี") : LocalModel {
@@ -65,6 +65,13 @@ class QualityTest {
         assertEquals(2, m.calls); assertEquals(1, told); assertFalse(q.active)
     }
 
+    @Test fun unknownLanguagesStayWithTheBaseline() {
+        val m = Model()
+        val q = QualityTranslator(m, base)
+        assertEquals("ML", q.translate("Hei", "fi", "th"))
+        assertEquals(0, m.calls); assertTrue(q.active)
+    }
+
     @Test fun oneBadAnswerDoesNotEndIt() {
         val m = Model(answer = "Sorry")
         val q = QualityTranslator(m, base)
@@ -79,11 +86,11 @@ class QualityTest {
     @Test fun picksAFileFromTheList() {
         val json = """[{"type":"file","oid":"a","size":1500,"path":"README.md"},
             {"type":"file","size":1900,"lfs":{"oid":"b","size":1900},"path":"m-Q8_0.gguf"},
-            {"type":"file","path":"m-q4_k_m.gguf","size":1100},{"type":"file","size":9,"path":"m-Q4_K_M-00001-of-00002.gguf"}]"""
+            {"type":"file","path":"m-1.25Bit.gguf","size":1100},{"type":"file","size":9,"path":"m-1.25Bit-00001-of-00002.gguf"}]"""
         val files = BetterModel.parseFileList(json)
         assertEquals(listOf(1500L, 1900L, 1100L, 9L), files.map { it.size })
-        assertEquals(RemoteFile("m-q4_k_m.gguf", 1100), BetterModel.choose(files))
-        assertEquals("m-Q8_0.gguf", BetterModel.choose(files.take(2))!!.path)
+        assertEquals(RemoteFile("m-1.25Bit.gguf", 1100), BetterModel.choose(files))
+        assertNull(BetterModel.choose(files.take(2)))
         assertNull(BetterModel.choose(files.take(1)))
     }
 }

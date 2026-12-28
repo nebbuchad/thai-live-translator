@@ -16,11 +16,11 @@ interface LocalModel {
     fun cancel()
 }
 
-/** Prompt and answer checks for the translation model (Hy-MT3 format). */
+/** Prompt and answer checks for the translation model (Hy-MT2 format). */
 object TranslationPrompt {
     fun build(text: String, to: String): String =
-        "Translate the following text into ${Languages.name(to, Locale.ENGLISH)}. Note that you should " +
-            "**only output the translated result without any additional explanation**:\n\n$text"
+        "Translate the following segment into ${Languages.name(to, Locale.ENGLISH)}, " +
+            "without additional explanation:\n\n$text"
 
     /** The usable translation, or null if the answer does not look like one. */
     fun check(answer: String, source: String, to: String): String? {
@@ -53,7 +53,7 @@ class QualityTranslator(
     val active: Boolean get() = failures < maxFailures
 
     override fun translate(text: String, from: String, to: String): String {
-        if (active) {
+        if (active && BetterModel.supports(from, to)) {
             val better = ask(text, to)
             if (better != null) { failures = 0; return better }
             failures++

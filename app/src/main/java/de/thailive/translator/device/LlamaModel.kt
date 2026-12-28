@@ -1,6 +1,7 @@
 package de.thailive.translator.device
 
 import de.thailive.translator.core.LocalModel
+import java.io.File
 
 /** Translation model through llama.cpp. Loading takes several seconds. */
 class LlamaModel(path: String, threads: Int) : LocalModel {
@@ -17,11 +18,19 @@ class LlamaModel(path: String, threads: Int) : LocalModel {
         /** False if this build of the app does not contain the native part for this phone. */
         val available: Boolean by lazy {
             try {
-                System.loadLibrary("better_translation")
-                true
+                if (!processorFits()) false
+                else { System.loadLibrary("better_translation"); true }
             } catch (e: UnsatisfiedLinkError) {
                 false
             }
+        }
+
+        /** The native part uses dot product instructions, which some older phones lack. */
+        private fun processorFits(): Boolean = try {
+            File("/proc/cpuinfo").readLines().filter { it.startsWith("Features") }
+                .let { cores -> cores.isNotEmpty() && cores.all { "asimddp" in it.split(' ') } }
+        } catch (e: Exception) {
+            false
         }
 
         @JvmStatic private external fun nativeLoad(path: ByteArray, threads: Int): Long

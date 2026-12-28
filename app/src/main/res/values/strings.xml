@@ -71,7 +71,7 @@
     <string name="pack_better">Genaueres Übersetzungsmodell</string>
     <string name="pack_language">Übersetzung %1$s</string>
     <string name="better_option">Bessere Übersetzung (größerer Download, etwas langsamer)</string>
-    <string name="better_unavailable">Die bessere Übersetzung braucht ein Handy mit 8 GB Arbeitsspeicher und die passende App-Version.</string>
+    <string name="better_unavailable">Die bessere Übersetzung braucht ein neueres Handy mit 6 GB Arbeitsspeicher und die passende App-Version.</string>
     <string name="model_title">Spracherkennung</string>
     <string name="model_accurate">Genau (für Handys ab 8 GB Arbeitsspeicher)</string>
     <string name="model_fast">Schnell (kleinerer Download)</string>

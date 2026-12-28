@@ -71,7 +71,7 @@
     <string name="pack_better">โมเดลแปลแบบละเอียด</string>
     <string name="pack_language">การแปลภาษา %1$s</string>
     <string name="better_option">แปลละเอียดขึ้น (ไฟล์ใหญ่กว่า ช้ากว่าเล็กน้อย)</string>
-    <string name="better_unavailable">การแปลแบบละเอียดต้องใช้มือถือที่มี RAM 8 GB และแอปรุ่นที่รองรับ</string>
+    <string name="better_unavailable">การแปลแบบละเอียดต้องใช้มือถือรุ่นใหม่ที่มี RAM 6 GB และแอปรุ่นที่รองรับ</string>
     <string name="model_title">ระบบฟังเสียง</string>
     <string name="model_accurate">แม่นยำ (สำหรับมือถือ RAM 8 GB ขึ้นไป)</string>
     <string name="model_fast">เร็ว (ไฟล์เล็กกว่า)</string>

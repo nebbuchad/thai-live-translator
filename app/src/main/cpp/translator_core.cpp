@@ -11,18 +11,23 @@ constexpr int kContext = 1536;
 std::once_flag backend_once;
 
 struct SamplerDeleter { void operator()(llama_sampler * s) const { llama_sampler_free(s); } };
-struct BatchDeleter { void operator()(llama_batch_ext * b) const { llama_batch_ext_free(b); } };
+struct Batch {
+    llama_batch b = llama_batch_init(kContext, 0, 1);
+    ~Batch() { llama_batch_free(b); }
+};
 
 // Puts tokens at consecutive positions; only the last one needs a prediction.
-bool batch_fill(llama_batch_ext * batch, const llama_token * tokens, int count, int position) {
-    llama_batch_ext_clear(batch);
+bool batch_fill(llama_batch & batch, const llama_token * tokens, int count, int position) {
+    if (count <= 0 || count > kContext) return false;
     for (int i = 0; i < count; i++) {
-        const int index = llama_batch_ext_add_token(batch, 0, tokens[i]);
-        if (index < 0) return false;
-        const llama_pos pos = position + i;
-        llama_batch_ext_set_pos(batch, index, &pos);
+        batch.token[i] = tokens[i];
+        batch.pos[i] = position + i;
+        batch.n_seq_id[i] = 1;
+        batch.seq_id[i][0] = 0;
+        batch.logits[i] = i == count - 1;
     }
-    return llama_batch_ext_set_output_logits(batch, count - 1, true);
+    batch.n_tokens = count;
+    return true;
 }
 }  // namespace
 
@@ -88,7 +93,7 @@ bool LocalModel::complete(const std::string & prompt, int max_tokens, std::strin
 
     llama_memory_clear(llama_get_memory(ctx), true);  // every sentence starts fresh
 
-    // Values recommended in the Hy-MT3 readme; the fixed seed keeps results repeatable.
+    // Values recommended in the Hy-MT2 model card; the fixed seed keeps results repeatable.
     std::unique_ptr<llama_sampler, SamplerDeleter> sampler(
         llama_sampler_chain_init(llama_sampler_chain_default_params()));
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 64, 1.05f, 0.0f, 0.0f));
@@ -97,14 +102,14 @@ bool LocalModel::complete(const std::string & prompt, int max_tokens, std::strin
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(0.7f));
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_dist(42));
 
-    std::unique_ptr<llama_batch_ext, BatchDeleter> batch(llama_batch_ext_init(ctx));
+    Batch batch;
     const llama_token * next = tokens.data();
     int count = needed;
     int position = 0;
     llama_token token = 0;
     for (int i = 0; i < max_tokens; i++) {
-        if (!batch_fill(batch.get(), next, count, position)) { error = "batch full"; return false; }
-        if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
+        if (!batch_fill(batch.b, next, count, position)) { error = "batch full"; return false; }
+        if (llama_decode(ctx, batch.b) != 0) {
             error = cancelled ? "cancelled" : "decoding failed";
             return false;
         }

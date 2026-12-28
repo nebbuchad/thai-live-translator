@@ -2,12 +2,17 @@ package de.thailive.translator.core
 
 data class RemoteFile(val path: String, val size: Long)
 
-/** Tencent Hy-MT3-1.8B, a translation model under Apache-2.0, as GGUF for llama.cpp. */
+/** Tencent Hy-MT2-1.8B in 1.25 bit: a pure translation model of about 440 MB, Apache-2.0. */
 object BetterModel {
-    const val REPOSITORY = "tencent/Hy-MT3-1.8B-GGUF"
+    const val REPOSITORY = "tencent/Hy-MT2-1.8B-1.25Bit-GGUF"
     const val FILE_LIST_URL = "https://huggingface.co/api/models/$REPOSITORY/tree/main"
-    const val ESTIMATED_BYTES = 1_150_000_000L
-    const val MIN_MEMORY_BYTES = 7_000_000_000L // phones sold with 8 GB report a bit less
+    const val ESTIMATED_BYTES = 440_000_000L
+    const val MIN_MEMORY_BYTES = 5_000_000_000L // phones sold with 6 GB report a bit less
+
+    /** Languages of the model; all others stay with the baseline. */
+    private val LANGUAGES = ("zh en fr pt es ja tr ru ar ko th it de vi ms id tl hi pl cs nl km my fa gu ur te mr he bn ta uk").split(' ').toSet()
+
+    fun supports(from: String, to: String) = from in LANGUAGES && to in LANGUAGES
 
     fun runsOn(totalMemoryBytes: Long) = totalMemoryBytes >= MIN_MEMORY_BYTES
 
@@ -23,13 +28,13 @@ object BetterModel {
             RemoteFile(m.groupValues[1], size)
         }.toList()
 
-    /** Smallest good quantisation first: it is faster and needs less memory. */
+    /** The app is made for the 1.25-bit file; other sizes would need more memory. */
     fun choose(files: List<RemoteFile>): RemoteFile? {
         val single = files.filter { it.path.endsWith(".gguf", true) && !Regex("-\\d+-of-\\d+").containsMatchIn(it.path) }
         return PREFERRED.firstNotNullOfOrNull { q -> single.firstOrNull { it.path.contains(q, ignoreCase = true) } }
     }
 
-    private val PREFERRED = listOf("Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0")
+    private val PREFERRED = listOf("1.25bit", "STQ1_0")
     private val PATH = Regex("\"path\"\\s*:\\s*\"([^\"\\\\]+)\"")
     private val SIZE = Regex("\"size\"\\s*:\\s*(\\d+)")
 }
