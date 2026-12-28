@@ -42,7 +42,7 @@ android {
         externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     }
 
-    sourceSets.getByName("main").assets.srcDir(extra["thaiAssets"] as File)
+    sourceSets.getByName("main").assets.srcDir(project.extra["thaiAssets"] as File)
     androidResources { noCompress += "onnx" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -53,7 +53,7 @@ android {
 }
 
 dependencies {
-    implementation(files(extra["sherpaAar"] as File))
+    implementation(files(project.extra["sherpaAar"] as File))
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.android.gms:play-services-tasks:18.2.0")
     testImplementation("junit:junit:4.13.2")

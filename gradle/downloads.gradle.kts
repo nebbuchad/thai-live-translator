@@ -57,5 +57,5 @@ val downloadThaiModel = tasks.register("downloadThaiModel") {
     }
 }
 
-extra["sherpaAar"] = sherpaAar
-extra["thaiAssets"] = thaiAssets
+project.extra["sherpaAar"] = sherpaAar
+project.extra["thaiAssets"] = thaiAssets
