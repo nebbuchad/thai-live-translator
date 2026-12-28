@@ -29,6 +29,7 @@ jobs:
         with:
           name: thai-live-basis
           path: out/thai-live-basis.apk
+          retention-days: 5
 
       # Separate step: if the C++ part fails, the basic app above is still there.
       - name: APK mit besserer Übersetzung
@@ -40,3 +41,4 @@ jobs:
         with:
           name: thai-live-besser
           path: out/thai-live-besser.apk
+          retention-days: 5
