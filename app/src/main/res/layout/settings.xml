@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/back"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:text="@string/back"
+            android:textAllCaps="false" />
+
+        <TextView style="@style/Heading" android:text="@string/section_download" />
+        <TextView android:id="@+id/size" style="@style/Body" />
+
+        <Button
+            android:id="@+id/download"
+            android:layout_width="match_parent"
+            android:layout_height="88dp"
+            android:background="@color/accent"
+            android:text="@string/download_all"
+            android:textAllCaps="false"
+            android:textColor="@color/text"
+            android:textSize="24sp" />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="@android:style/Widget.Material.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:max="1000"
+            android:visibility="gone" />
+
+        <TextView android:id="@+id/download_state" style="@style/Body" android:accessibilityLiveRegion="polite" />
+
+        <CheckBox
+            android:id="@+id/better"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:text="@string/better_option"
+            android:textSize="17sp" />
+
+        <TextView android:id="@+id/better_note" style="@style/Body" android:text="@string/better_unavailable" />
+        <TextView style="@style/Body" android:text="@string/model_title" />
+
+        <RadioGroup
+            android:id="@+id/model"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/model_accurate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="@string/model_accurate"
+                android:textSize="17sp" />
+
+            <RadioButton
+                android:id="@+id/model_fast"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="@string/model_fast"
+                android:textSize="17sp" />
+        </RadioGroup>
+
+        <TextView style="@style/Heading" android:text="@string/section_voices" />
+        <TextView style="@style/Body" android:text="@string/voices_text" />
+
+        <Button
+            android:id="@+id/voices"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:text="@string/voices_button"
+            android:textAllCaps="false" />
+
+        <TextView style="@style/Heading" android:text="@string/section_timing" />
+        <TextView android:id="@+id/silence_label" style="@style/Body" />
+        <SeekBar android:id="@+id/silence" android:layout_width="match_parent" android:layout_height="56dp" android:max="20" />
+        <TextView android:id="@+id/tail_label" style="@style/Body" />
+        <SeekBar android:id="@+id/tail" android:layout_width="match_parent" android:layout_height="56dp" android:max="18" />
+
+        <TextView style="@style/Heading" android:text="@string/section_mic_test" />
+        <TextView style="@style/Body" android:text="@string/mic_test_text" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/test_phone" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:text="@string/test_phone" android:textAllCaps="false" />
+            <Button android:id="@+id/test_car" android:layout_width="0dp" android:layout_height="72dp" android:layout_weight="1" android:text="@string/test_car" android:textAllCaps="false" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/level"
+            style="@android:style/Widget.Material.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:max="60" />
+
+        <TextView android:id="@+id/test_result" style="@style/Body" android:accessibilityLiveRegion="polite" android:textColor="@color/text" />
+    </LinearLayout>
+</ScrollView>
