@@ -24,6 +24,7 @@ import de.thailive.translator.core.ThaiRecognizer
 import de.thailive.translator.core.Transcriber
 import de.thailive.translator.core.Transcript
 import de.thailive.translator.core.UtteranceSegmenter
+import de.thailive.translator.core.WindowContext
 import java.io.File
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -134,8 +135,12 @@ class SpeechDetector(context: Context) {
         ),
     )
 
-    fun probability(window: FloatArray): Float = vad.compute(window)
-    fun reset() = vad.reset()
+    private val context = WindowContext()
+
+    // compute() of the library passes the samples to the model as they are. The
+    // model hears speech only if the end of the previous window comes first.
+    fun probability(window: FloatArray): Float = vad.compute(context.extend(window))
+    fun reset() { vad.reset(); context.reset() }
     fun release() = vad.release()
 }
 

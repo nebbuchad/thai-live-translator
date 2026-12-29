@@ -51,6 +51,19 @@ class WindowBuffer(private val size: Int = UtteranceSegmenter.WINDOW) {
     }
 }
 
+/** Puts the last [size] samples of the previous window in front of each window. */
+class WindowContext(private val size: Int = 64) {
+    private var last = FloatArray(size)
+
+    fun extend(window: FloatArray): FloatArray {
+        val extended = last + window
+        last = extended.copyOfRange(extended.size - size, extended.size)
+        return extended
+    }
+
+    fun reset() { last = FloatArray(size) }
+}
+
 object Level {
     const val FLOOR_DB = -90f
 

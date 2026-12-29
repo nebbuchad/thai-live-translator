@@ -71,4 +71,13 @@ class AudioToolsTest {
         assertNull(WavAudio.parse(ByteArray(5)))
         assertNull(WavAudio.parse(ByteArray(100)))
     }
+
+    @Test fun speechModelGetsTheEndOfThePreviousWindow() {
+        val c = WindowContext(2)
+        assertArrayEquals(floatArrayOf(0f, 0f, 1f, 2f, 3f), c.extend(floatArrayOf(1f, 2f, 3f)), 0f)
+        assertArrayEquals(floatArrayOf(2f, 3f, 4f, 5f, 6f), c.extend(floatArrayOf(4f, 5f, 6f)), 0f)
+        c.reset()
+        assertArrayEquals(floatArrayOf(0f, 0f, 7f), c.extend(floatArrayOf(7f)), 0f)
+        assertEquals(576, WindowContext().extend(FloatArray(UtteranceSegmenter.WINDOW)).size)
+    }
 }
