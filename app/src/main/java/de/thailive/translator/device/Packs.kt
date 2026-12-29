@@ -139,15 +139,28 @@ object PackDownloads {
     fun essentialsInstalled(context: Context, settings: Settings): Boolean =
         packs(context, settings, true).take(ESSENTIAL).all { it.isInstalled() }
 
-    fun start(packs: List<Pack>) {
+    /** Result of the last run, null while running or before the first. */
+    var summary: InstallSummary? = null
+        private set
+
+    /** Voices follow on their own once all packs are there. Main thread only. */
+    fun start(context: Context, packs: List<Pack>, wifiOnly: Boolean) {
         if (running) return
+        val app = context.applicationContext
         running = true
+        summary = null
         cancel = false
         last = null
         Thread({
-            val summary = PackInstaller().run(packs, { cancel }) { p -> main.post { last = p; observer?.onProgress(p) } }
-            main.post { running = false; observer?.onFinished(summary) }
+            val result = PackInstaller().run(packs, { cancel }) { p -> main.post { last = p; observer?.onProgress(p) } }
+            main.post {
+                running = false
+                summary = result
+                if (result.complete) VoiceLoader.get(app).load(allowMetered = !wifiOnly)
+                observer?.onFinished(result)
+            }
         }, "downloads").start()
+        DownloadService.start(app)
     }
 
     fun cancel() { cancel = true }

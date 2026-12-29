@@ -55,7 +55,7 @@
     <string name="download_retry">%1$d จาก %2$d: %3$s (ครั้งที่ %4$d)</string>
     <string name="download_failed">ยังขาดอีก %1$d ชุด สาเหตุ: %2$s แตะอีกครั้งเพื่อโหลดต่อ</string>
     <string name="download_cancelled">หยุดแล้ว แตะอีกครั้งเพื่อโหลดต่อ</string>
-    <string name="download_keep_open">กรุณาเปิดแอปไว้จนเสร็จ</string>
+    <string name="download_keep_open">ดาวน์โหลดต่อในเบื้องหลัง ออกจากแอปหรือล็อกหน้าจอได้</string>
     <string name="no_space">พื้นที่ไม่พอ ขาดอีกประมาณ %1$s</string>
     <string name="no_network">ไม่มีการเชื่อมต่ออินเทอร์เน็ต</string>
     <string name="metered_question">ไม่ได้ต่อ Wi-Fi การดาวน์โหลดประมาณ %1$s จะใช้เน็ตมือถือและอาจมีค่าใช้จ่าย ต้องการโหลดต่อไหม</string>
@@ -83,7 +83,7 @@
     <string name="voices_thai_none">ภาษาไทย: ไม่พบเสียงแบบออฟไลน์</string>
     <string name="voices_count">ภาษาอื่น: พร้อม %1$d จาก %2$d เหลือต้องโหลด %3$d</string>
     <string name="voices_none">ไม่มีเสียงแบบออฟไลน์ในเครื่องนี้ หากไม่มีเน็ตจะแสดงเป็นข้อความเท่านั้น: %1$s</string>
-    <string name="voices_loading">กำลังโหลดเสียง: %1$s … กรุณาเปิดแอปไว้</string>
+    <string name="voices_loading">กำลังโหลดเสียง: %1$s … ทำงานต่อในเบื้องหลัง</string>
     <string name="voices_incomplete">โหลดเสียงได้ไม่ครบ แตะอีกครั้ง หรือโหลดในการตั้งค่ามือถือ</string>
     <string name="voices_network_lost">ไม่มีการเชื่อมต่อที่ใช้ได้ กรุณาต่อ Wi-Fi แล้วแตะอีกครั้ง</string>
     <string name="voices_metered">ไม่ได้ต่อ Wi-Fi การโหลดเสียงจะใช้เน็ตมือถือและอาจมีค่าใช้จ่าย ต้องการโหลดต่อไหม</string>
@@ -103,4 +103,9 @@
     <string name="test_better">เหมาะกว่า: %1$s</string>
     <string name="test_equal">ไม่ต่างกันชัดเจน</string>
     <string name="test_unavailable">%1$s: ใช้งานไม่ได้</string>
+    <string name="channel_downloads">การดาวน์โหลด</string>
+    <string name="background_packs">กำลังดาวน์โหลดชุดภาษา</string>
+    <string name="background_voices">กำลังโหลดเสียง</string>
+    <string name="background_done">ดาวน์โหลดชุดภาษาครบแล้ว</string>
+    <string name="background_failed">ดาวน์โหลดยังไม่ครบ แตะเพื่อโหลดต่อ</string>
 </resources>

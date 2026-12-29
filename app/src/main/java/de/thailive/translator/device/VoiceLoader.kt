@@ -40,12 +40,25 @@ fun TextToSpeech.voiceList(): List<Voice> = try { voices?.filterNotNull().orEmpt
  * has no download call: selecting a voice that is not installed starts it, so
  * this selects one voice after the other and watches until it is there.
  */
-class VoiceLoader(private val context: Context, private val observer: Observer) {
+class VoiceLoader private constructor(private val context: Context) {
     interface Observer {
         /** states is empty if the phone has no usable text-to-speech. */
         fun onVoices(states: Map<String, VoiceState>, loading: String?, end: End?)
     }
     enum class End { FINISHED, INCOMPLETE, NO_NETWORK, CANCELLED }
+
+    /** The screen, if one is open. Loading goes on without it. Main thread only. */
+    private var observer: Observer? = null
+    private var lastEnd: End? = null
+
+    fun attach(o: Observer) { observer = o }
+
+    /** The screen is gone; the speech service is released unless it is still loading. */
+    fun detach(o: Observer) {
+        if (observer !== o) return
+        observer = null
+        if (!running) close()
+    }
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
@@ -57,27 +70,33 @@ class VoiceLoader(private val context: Context, private val observer: Observer) 
         private set
 
     private val tts = TextToSpeech(
-        context.applicationContext,
+        context,
         { status -> usable = status == TextToSpeech.SUCCESS; ready.countDown() },
         speechEngine(context),
     )
 
-    fun refresh() { if (!running && !closed) worker.execute { tell(null, null) } }
+    fun refresh() { if (!closed) worker.execute { tell(loadingNow, null) } }
 
     fun load(allowMetered: Boolean) {
         if (running || closed) return
         running = true
         cancelled = false
+        lastEnd = null
         worker.execute {
-            val end = loadAll(allowMetered)
+            val end = try { loadAll(allowMetered) } catch (e: RuntimeException) { End.INCOMPLETE }
+            loadingNow = null
             running = false
+            main.post { lastEnd = end }
             tell(null, end)
+            main.post { if (observer == null && !running) close() }
         }
     }
 
     fun cancel() { cancelled = true }
 
-    fun close() {
+    private fun close() {
+        if (closed) return
+        if (instance === this) instance = null
         closed = true
         cancelled = true
         worker.shutdown()
@@ -94,7 +113,7 @@ class VoiceLoader(private val context: Context, private val observer: Observer) 
 
     private fun tell(loading: String?, end: End?) {
         val states = states()
-        main.post { if (!closed) observer.onVoices(states, loading, end) }
+        main.post { if (!closed) observer?.onVoices(states, loading, end ?: lastEnd.takeIf { loading == null }) }
     }
 
     private fun loadAll(allowMetered: Boolean): End {
@@ -107,6 +126,7 @@ class VoiceLoader(private val context: Context, private val observer: Observer) 
             if (Voices.state(infos, language) != VoiceState.LOADABLE) continue
             val id = Voices.loadable(infos, language)?.id ?: continue
             if (!networkAllowed(allowMetered)) return End.NO_NETWORK
+            loadingNow = language
             tell(language, null)
             // The result is not checked: for a missing voice it may be an error although the download starts.
             voices.firstOrNull { it.name == id }?.let { tts.setVoice(it) }
@@ -128,6 +148,22 @@ class VoiceLoader(private val context: Context, private val observer: Observer) 
             if (Voices.ready(current().map { it.info() }, language) != null) return true
         }
         return false
+    }
+
+    companion object {
+        @Volatile private var instance: VoiceLoader? = null
+
+        /** Language being loaded, for the notification. */
+        @Volatile var loadingNow: String? = null
+            private set
+
+        val anyRunning: Boolean get() = instance?.running == true
+
+        /** Main thread only. */
+        fun get(context: Context): VoiceLoader =
+            instance ?: VoiceLoader(context.applicationContext).also { instance = it }
+
+        fun cancelRunning() { instance?.cancel() }
     }
 
     private fun networkAllowed(allowMetered: Boolean) = when (currentNetwork(context)) {

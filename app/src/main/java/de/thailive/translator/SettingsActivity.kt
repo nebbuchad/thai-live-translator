@@ -10,7 +10,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.ProgressBar
 import android.widget.RadioGroup
@@ -32,13 +31,14 @@ import de.thailive.translator.device.Network
 import de.thailive.translator.device.PackDownloads
 import de.thailive.translator.device.Settings
 import de.thailive.translator.device.VoiceLoader
+import de.thailive.translator.device.DownloadService
 import de.thailive.translator.device.currentNetwork
 import java.util.Locale
 
 class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, VoiceLoader.Observer {
     private lateinit var settings: Settings
     private lateinit var tester: MicTester
-    private lateinit var voices: VoiceLoader
+    private val voices: VoiceLoader get() = VoiceLoader.get(this)
     private var meteredAllowed = false
     private var voiceEnd: VoiceLoader.End? = null
     private val results = HashMap<Microphone, String>()
@@ -55,7 +55,6 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
         super.onCreate(state)
         settings = Settings(this)
         tester = MicTester(this, this)
-        voices = VoiceLoader(this, this)
         setContentView(R.layout.settings)
         findViewById<View>(R.id.back).setOnClickListener { finish() }
         findViewById<View>(R.id.download).setOnClickListener { if (PackDownloads.running) PackDownloads.cancel() else askAndDownload() }
@@ -84,15 +83,20 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
     override fun onStart() {
         super.onStart()
         PackDownloads.observer = this
-        if (PackDownloads.running) PackDownloads.last?.let { onProgress(it) } else showSize()
         showRunning()
+        // The download may have ended while this screen was closed.
+        val ended = PackDownloads.summary
+        if (PackDownloads.running) PackDownloads.last?.let { onProgress(it) }
+        else if (ended != null) onFinished(ended)
+        else showSize()
+        voices.attach(this)
+        text(R.id.voices_load).setText(if (voices.running) R.string.cancel else R.string.voices_load)
         voices.refresh()
     }
 
-    override fun onDestroy() { voices.close(); super.onDestroy() }
-
     override fun onStop() {
         PackDownloads.observer = null
+        voices.detach(this)
         tester.stop()
         super.onStop()
     }
@@ -155,8 +159,8 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
     }
 
     private fun download(wifiOnly: Boolean) {
-        meteredAllowed = !wifiOnly
-        PackDownloads.start(PackDownloads.packs(Settings.localized(applicationContext), settings, wifiOnly))
+        askForNotifications()
+        PackDownloads.start(applicationContext, PackDownloads.packs(Settings.localized(applicationContext), settings, wifiOnly), wifiOnly)
         state(getString(R.string.download_keep_open))
         showRunning()
     }
@@ -169,12 +173,6 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
         findViewById<View>(R.id.progress).visibility = if (running) View.VISIBLE else View.GONE
         for (id in intArrayOf(R.id.model_accurate, R.id.model_fast)) findViewById<View>(id).isEnabled = !running
         findViewById<View>(R.id.better).isEnabled = !running && settings.betterPossible
-        keepScreenOn()
-    }
-
-    private fun keepScreenOn() {
-        if (PackDownloads.running || voices.running) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onProgress(progress: InstallProgress) {
@@ -198,7 +196,7 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
             },
         )
         showSize()
-        if (summary.complete) loadVoices()
+        if (voices.running) { voiceEnd = null; text(R.id.voices_load).setText(R.string.cancel) }
     }
 
     private fun reason(error: PackError?) = getString(
@@ -228,17 +226,22 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
         }
     }
 
+    /** Only for the progress display; the download also runs if this is refused. */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && !granted(NOTIFICATIONS)) requestPermissions(arrayOf(NOTIFICATIONS), 2)
+    }
+
     private fun loadVoices() {
         voiceEnd = null
+        askForNotifications()
         voices.load(meteredAllowed)
+        DownloadService.start(this)
         text(R.id.voices_load).setText(R.string.cancel)
-        keepScreenOn()
     }
 
     override fun onVoices(states: Map<String, VoiceState>, loading: String?, end: VoiceLoader.End?) {
         if (end != null) voiceEnd = end
         text(R.id.voices_load).setText(if (voices.running) R.string.cancel else R.string.voices_load)
-        keepScreenOn()
         val ui = Locale.forLanguageTag(settings.uiLanguage)
         if (states.isEmpty()) {
             text(R.id.voices_state).setText(R.string.voices_no_engine)
@@ -293,6 +296,7 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
     private fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, grants: IntArray) {
+        if (code != 1) return
         if (granted(Manifest.permission.RECORD_AUDIO)) tester.start(wantedTest)
         else text(R.id.test_result).setText(R.string.mic_permission)
     }
@@ -334,5 +338,8 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
         text(R.id.test_result).text = lines.joinToString("\n")
     }
 
-    private companion object { const val BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT" }
+    private companion object {
+        const val BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT"
+        const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+    }
 }

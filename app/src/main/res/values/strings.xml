@@ -55,7 +55,7 @@
     <string name="download_retry">%1$d von %2$d: %3$s (Versuch %4$d)</string>
     <string name="download_failed">%1$d Pakete fehlen noch. Grund: %2$s Nochmal tippen, dann geht es dort weiter.</string>
     <string name="download_cancelled">Angehalten. Nochmal tippen, dann geht es dort weiter.</string>
-    <string name="download_keep_open">Bitte die App bis zum Ende offen lassen.</string>
+    <string name="download_keep_open">Läuft im Hintergrund weiter. Du kannst die App verlassen oder das Handy sperren.</string>
     <string name="no_space">Zu wenig Speicher: Es fehlen etwa %1$s.</string>
     <string name="no_network">Keine Internetverbindung.</string>
     <string name="metered_question">Kein WLAN. Der Download von etwa %1$s läuft über mobile Daten und kann Geld kosten. Trotzdem laden?</string>
@@ -83,7 +83,7 @@
     <string name="voices_thai_none">Thai: keine Offline-Stimme gefunden</string>
     <string name="voices_count">Andere Sprachen: %1$d von %2$d bereit, %3$d noch zu laden</string>
     <string name="voices_none">Keine Offline-Stimme auf diesem Handy, ohne Internet nur als Text: %1$s</string>
-    <string name="voices_loading">Lade Stimme: %1$s … Bitte die App offen lassen.</string>
+    <string name="voices_loading">Lade Stimme: %1$s … Läuft im Hintergrund weiter.</string>
     <string name="voices_incomplete">Nicht alle Stimmen wurden geladen. Nochmal tippen oder die Stimmen in den Handy-Einstellungen laden.</string>
     <string name="voices_network_lost">Keine passende Internetverbindung. Mit WLAN nochmal tippen.</string>
     <string name="voices_metered">Kein WLAN. Die Stimmen laufen über mobile Daten und können Geld kosten. Trotzdem laden?</string>
@@ -103,4 +103,9 @@
     <string name="test_better">Besser geeignet: %1$s</string>
     <string name="test_equal">Kein deutlicher Unterschied.</string>
     <string name="test_unavailable">%1$s: nicht verfügbar</string>
+    <string name="channel_downloads">Downloads</string>
+    <string name="background_packs">Sprachpakete werden geladen</string>
+    <string name="background_voices">Stimmen werden geladen</string>
+    <string name="background_done">Alle Sprachpakete sind geladen</string>
+    <string name="background_failed">Download unvollständig. Tippen und fortsetzen</string>
 </resources>
