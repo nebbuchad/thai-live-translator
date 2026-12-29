@@ -120,7 +120,8 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
 
     // Downloads
 
-    private fun size(bytes: Long) = "%.1f GB".format(Locale.GERMAN, bytes / 1e9)
+    private fun size(bytes: Long) =
+        if (bytes < 1_000_000_000L) "${bytes / 1_000_000} MB" else "%.1f GB".format(Locale.GERMAN, bytes / 1e9)
 
     /** Counts what is missing in the background, then calls [then] on the main thread. */
     private fun measure(then: (needed: Long) -> Unit) {
@@ -191,7 +192,7 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
             when {
                 summary.cancelled -> getString(R.string.download_cancelled)
                 summary.complete -> getString(R.string.download_done)
-                else -> getString(R.string.download_failed, summary.failed.size, reason(summary.lastError)) +
+                else -> getString(R.string.download_failed, names(summary.failed), reason(summary.lastError)) +
                     (summary.lastDetail?.let { "\n($it)" } ?: "")
             },
         )
@@ -199,9 +200,15 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, V
         if (voices.running) { voiceEnd = null; text(R.id.voices_load).setText(R.string.cancel) }
     }
 
+    /** The first few by name, the rest as a number. */
+    private fun names(failed: List<String>) =
+        failed.take(5).joinToString(", ") + if (failed.size > 5) " (+${failed.size - 5})" else ""
+
     private fun reason(error: PackError?) = getString(
         when (error) {
             PackError.OFFLINE -> R.string.error_offline
+            PackError.WIFI_LOST -> R.string.error_wifi_lost
+            PackError.STALLED -> R.string.error_stalled
             PackError.SERVER -> R.string.error_server
             PackError.LOGIN_REQUIRED -> R.string.error_login
             PackError.INTERRUPTED -> R.string.error_interrupted

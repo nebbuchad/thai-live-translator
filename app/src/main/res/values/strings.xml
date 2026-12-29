@@ -53,7 +53,7 @@
     <string name="download_checking">Prüfe, was schon da ist …</string>
     <string name="download_progress">%1$d von %2$d: %3$s</string>
     <string name="download_retry">%1$d von %2$d: %3$s (Versuch %4$d)</string>
-    <string name="download_failed">%1$d Pakete fehlen noch. Grund: %2$s Nochmal tippen, dann geht es dort weiter.</string>
+    <string name="download_failed">Es fehlt noch: %1$s. Grund: %2$s Nochmal tippen, dann geht es dort weiter.</string>
     <string name="download_cancelled">Angehalten. Nochmal tippen, dann geht es dort weiter.</string>
     <string name="download_keep_open">Läuft im Hintergrund weiter. Du kannst die App verlassen oder das Handy sperren.</string>
     <string name="no_space">Zu wenig Speicher: Es fehlen etwa %1$s.</string>
@@ -108,4 +108,6 @@
     <string name="background_voices">Stimmen werden geladen</string>
     <string name="background_done">Alle Sprachpakete sind geladen</string>
     <string name="background_failed">Download unvollständig. Tippen und fortsetzen</string>
+    <string name="error_wifi_lost">das WLAN ist weg. Bitte WLAN einschalten oder das Laden über mobile Daten erlauben.</string>
+    <string name="error_stalled">der Download kommt nicht voran.</string>
 </resources>

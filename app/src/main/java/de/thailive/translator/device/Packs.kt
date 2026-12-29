@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
@@ -21,6 +22,7 @@ import de.thailive.translator.core.PackException
 import de.thailive.translator.core.PackInstaller
 import de.thailive.translator.core.ResumableDownloader
 import de.thailive.translator.core.SpeechModel
+import de.thailive.translator.core.StallWatch
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -38,7 +40,7 @@ private abstract class FilePack(private val context: Context, private val wifiOn
             val now = System.nanoTime()
             if (now > nextCheck) {
                 nextCheck = now + 1_000_000_000L
-                if (wifiOnly && currentNetwork(context) != Network.WIFI) throw PackException(PackError.OFFLINE, "Wi-Fi lost")
+                if (wifiOnly && currentNetwork(context) != Network.WIFI) throw PackException(PackError.WIFI_LOST)
                 progress(if (total > 0) got.toFloat() / total else 0f)
             }
         }, cancelled)
@@ -81,12 +83,13 @@ private class BetterPack(private val context: Context, wifiOnly: Boolean) : File
     }
 }
 
-/** One ML Kit language. ML Kit does not report bytes, only finished or failed. */
-private class TranslationPack(context: Context, code: String, private val wifiOnly: Boolean, ui: Locale) : Pack {
+/** One ML Kit language. */
+private class TranslationPack(private val context: Context, code: String, private val wifiOnly: Boolean, ui: Locale) : Pack {
     override val label: String = context.getString(R.string.pack_language, Languages.name(code, ui))
     override val estimatedBytes = 30_000_000L // "around 30MB" in the ML Kit documentation
     private val model = TranslateRemoteModel.Builder(code).build()
     private val manager = RemoteModelManager.getInstance()
+    private val system = SystemDownloads(context)
 
     override fun isInstalled(): Boolean = try {
         Tasks.await(manager.isModelDownloaded(model), 20, TimeUnit.SECONDS)
@@ -94,17 +97,45 @@ private class TranslationPack(context: Context, code: String, private val wifiOn
         false
     }
 
+    /**
+     * An unfinished request can survive in the system with its old Wi-Fi
+     * condition. Asking again might only join it and wait for ever.
+     */
+    private fun forgetOldRequest() {
+        try {
+            Tasks.await(manager.deleteDownloadedModel(model), 20, TimeUnit.SECONDS)
+        } catch (e: Exception) {
+            // Nothing there to delete.
+        }
+        system.removeUnfinished()
+    }
+
     override fun install(progress: (Float) -> Unit, cancelled: () -> Boolean) {
+        checkNetwork()
+        forgetOldRequest()
         val conditions = DownloadConditions.Builder().apply { if (wifiOnly) requireWifi() }.build()
         val task = manager.download(model, conditions)
-        val end = System.nanoTime() + TimeUnit.MINUTES.toNanos(5)
+        val watch = StallWatch(STALL_MS, SystemClock.elapsedRealtime())
         while (!task.isComplete) {
-            if (cancelled()) throw PackException(PackError.CANCELLED)
-            if (System.nanoTime() > end) throw PackException(PackError.OFFLINE, "ML Kit does not answer")
-            Thread.sleep(200)
+            if (cancelled()) { forgetOldRequest(); throw PackException(PackError.CANCELLED) }
+            checkNetwork()
+            val state = system.state()
+            if (watch.stalled(state?.bytes ?: -1L, SystemClock.elapsedRealtime())) {
+                throw PackException(PackError.STALLED, "ML Kit: ${state?.detail ?: "no download"}, ${state?.bytes ?: 0} bytes")
+            }
+            if (state != null && state.total > 0) progress(state.bytes.toFloat() / state.total)
+            Thread.sleep(500)
         }
         Tasks.await(task)
     }
+
+    private fun checkNetwork() {
+        val network = currentNetwork(context)
+        if (network == Network.NONE) throw PackException(PackError.OFFLINE, "no network")
+        if (wifiOnly && network != Network.WIFI) throw PackException(PackError.WIFI_LOST)
+    }
+
+    private companion object { const val STALL_MS = 120_000L }
 }
 
 /** Runs the download outside of any screen, so changing the screen does not stop it. */
@@ -143,7 +174,7 @@ object PackDownloads {
     var summary: InstallSummary? = null
         private set
 
-    /** Voices follow on their own once all packs are there. Main thread only. */
+    /** Voices follow on their own, even if a pack is still missing. Main thread only. */
     fun start(context: Context, packs: List<Pack>, wifiOnly: Boolean) {
         if (running) return
         val app = context.applicationContext
@@ -156,7 +187,7 @@ object PackDownloads {
             main.post {
                 running = false
                 summary = result
-                if (result.complete) VoiceLoader.get(app).load(allowMetered = !wifiOnly)
+                if (!result.cancelled) VoiceLoader.get(app).load(allowMetered = !wifiOnly)
                 observer?.onFinished(result)
             }
         }, "downloads").start()

@@ -5,7 +5,7 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
-enum class PackError { OFFLINE, SERVER, LOGIN_REQUIRED, INTERRUPTED, CHECKSUM, NOT_SAVED, CANCELLED, OTHER }
+enum class PackError { OFFLINE, WIFI_LOST, STALLED, SERVER, LOGIN_REQUIRED, INTERRUPTED, CHECKSUM, NOT_SAVED, CANCELLED, OTHER }
 
 class PackException(val error: PackError, detail: String = "") : IOException("$error $detail".trim())
 

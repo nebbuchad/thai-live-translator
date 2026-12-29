@@ -53,7 +53,7 @@
     <string name="download_checking">กำลังตรวจสอบสิ่งที่มีอยู่แล้ว …</string>
     <string name="download_progress">%1$d จาก %2$d: %3$s</string>
     <string name="download_retry">%1$d จาก %2$d: %3$s (ครั้งที่ %4$d)</string>
-    <string name="download_failed">ยังขาดอีก %1$d ชุด สาเหตุ: %2$s แตะอีกครั้งเพื่อโหลดต่อ</string>
+    <string name="download_failed">ยังขาด: %1$s สาเหตุ: %2$s แตะอีกครั้งเพื่อโหลดต่อ</string>
     <string name="download_cancelled">หยุดแล้ว แตะอีกครั้งเพื่อโหลดต่อ</string>
     <string name="download_keep_open">ดาวน์โหลดต่อในเบื้องหลัง ออกจากแอปหรือล็อกหน้าจอได้</string>
     <string name="no_space">พื้นที่ไม่พอ ขาดอีกประมาณ %1$s</string>
@@ -108,4 +108,6 @@
     <string name="background_voices">กำลังโหลดเสียง</string>
     <string name="background_done">ดาวน์โหลดชุดภาษาครบแล้ว</string>
     <string name="background_failed">ดาวน์โหลดยังไม่ครบ แตะเพื่อโหลดต่อ</string>
+    <string name="error_wifi_lost">Wi-Fi หลุด กรุณาเปิด Wi-Fi หรืออนุญาตให้โหลดผ่านเน็ตมือถือ</string>
+    <string name="error_stalled">การดาวน์โหลดไม่คืบหน้า</string>
 </resources>

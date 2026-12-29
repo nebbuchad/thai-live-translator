@@ -55,6 +55,17 @@ class InstallTest {
         assertTrue(r.cancelled); assertEquals(0, packs[1].calls)
     }
 
+    @Test fun slowIsNotStalled() {
+        val w = StallWatch(100, 0)
+        assertFalse(w.stalled(-1, 90))
+        assertFalse(w.stalled(10, 95))
+        assertFalse(w.stalled(20, 190))
+        assertFalse(w.stalled(20, 289))
+        assertTrue(w.stalled(20, 290))
+    }
+
+    @Test fun stallsWhenNothingEverStarts() { assertTrue(StallWatch(100, 0).stalled(-1, 100)) }
+
     @Test fun storage() {
         assertEquals(100L, StorageCheck.remainingBytes(listOf(Fake("a", there = true), Fake("b"))))
         assertEquals(0L, StorageCheck.missingBytes(0, 0))
