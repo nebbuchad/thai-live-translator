@@ -75,6 +75,15 @@
         <TextView style="@style/Heading" android:text="@string/section_voices" />
         <TextView style="@style/Body" android:text="@string/voices_text" />
 
+        <TextView android:id="@+id/voices_state" style="@style/Body" android:accessibilityLiveRegion="polite" android:textColor="@color/text" />
+
+        <Button
+            android:id="@+id/voices_load"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:text="@string/voices_load"
+            android:textAllCaps="false" />
+
         <Button
             android:id="@+id/voices"
             android:layout_width="match_parent"

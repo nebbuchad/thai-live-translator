@@ -1,7 +1,6 @@
 package de.thailive.translator.device
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -10,10 +9,13 @@ import android.media.AudioTrack
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import de.thailive.translator.core.Languages
 import de.thailive.translator.core.Output
 import de.thailive.translator.core.SpeechResult
+import de.thailive.translator.core.VoiceInfo
 import de.thailive.translator.core.VoiceOutput
+import de.thailive.translator.core.Voices
 import de.thailive.translator.core.WavAudio
 import java.io.File
 import java.util.Locale
@@ -35,11 +37,12 @@ class Speaker(
     @Volatile private var pending: Pair<String, CountDownLatch>? = null
     @Volatile private var synthesized = false
     private var counter = 0
+    private val chosen = HashMap<String, Voice>()
 
     private val tts: TextToSpeech = TextToSpeech(
         context.applicationContext,
         { status -> usable = status == TextToSpeech.SUCCESS; ready.countDown() },
-        if (installed(GOOGLE_TTS)) GOOGLE_TTS else null,
+        speechEngine(context),
     )
 
     init {
@@ -78,18 +81,24 @@ class Speaker(
         return play(wav, stopped)
     }
 
-    /** Prefers a voice that works without internet. */
+    /**
+     * Takes the voice of the language just detected, if possible one that works
+     * without internet. A voice that is missing is requested for the next time.
+     */
     private fun chooseVoice(language: String): Boolean {
-        val locale = Locale.forLanguageTag(Languages.speechTag(language))
-        if (tts.setLanguage(locale) < TextToSpeech.LANG_AVAILABLE) return false
-        val current = tts.voice
-        if (current != null && !current.isNetworkConnectionRequired) return true
-        val offline = tts.voices?.filter {
-            it.locale.language == locale.language && !it.isNetworkConnectionRequired &&
-                it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
-        }?.maxByOrNull { it.quality }
-        if (offline != null) tts.setVoice(offline)
-        return true
+        chosen[language]?.let { if (tts.setVoice(it) == TextToSpeech.SUCCESS) return true }
+        val voices = tts.voiceList()
+        val infos = voices.map { it.info() }
+        fun use(info: VoiceInfo?): Voice? =
+            voices.firstOrNull { it.name == info?.id }?.takeIf { tts.setVoice(it) == TextToSpeech.SUCCESS }
+
+        use(Voices.ready(infos, language))?.let { chosen[language] = it; return true }
+        if (!Voices.known(infos, language)) {
+            return tts.setLanguage(Locale.forLanguageTag(Languages.speechTag(language))) >= TextToSpeech.LANG_AVAILABLE
+        }
+        if (currentNetwork(context) == Network.NONE) return false
+        use(Voices.loadable(infos, language)) // selecting it starts the download
+        return use(Voices.online(infos, language)) != null
     }
 
     private fun play(wav: WavAudio, stopped: () -> Boolean): SpeechResult {
@@ -158,14 +167,5 @@ class Speaker(
         return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == type }
     }
 
-    private fun installed(name: String) = try {
-        context.packageManager.getPackageInfo(name, 0)
-        true
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
-    }
-
     fun shutdown() = tts.shutdown()
-
-    private companion object { const val GOOGLE_TTS = "com.google.android.tts" }
 }

@@ -19,22 +19,28 @@ import android.widget.TextView
 import android.widget.Toast
 import de.thailive.translator.core.InstallProgress
 import de.thailive.translator.core.InstallSummary
+import de.thailive.translator.core.Languages
 import de.thailive.translator.core.MicTest
 import de.thailive.translator.core.MicTestResult
 import de.thailive.translator.core.Microphone
 import de.thailive.translator.core.PackError
 import de.thailive.translator.core.SpeechModel
 import de.thailive.translator.core.StorageCheck
+import de.thailive.translator.core.VoiceState
 import de.thailive.translator.device.MicTester
 import de.thailive.translator.device.Network
 import de.thailive.translator.device.PackDownloads
 import de.thailive.translator.device.Settings
+import de.thailive.translator.device.VoiceLoader
 import de.thailive.translator.device.currentNetwork
 import java.util.Locale
 
-class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
+class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events, VoiceLoader.Observer {
     private lateinit var settings: Settings
     private lateinit var tester: MicTester
+    private lateinit var voices: VoiceLoader
+    private var meteredAllowed = false
+    private var voiceEnd: VoiceLoader.End? = null
     private val results = HashMap<Microphone, String>()
     private val measured = HashMap<Microphone, MicTestResult>()
     private var wantedTest = Microphone.PHONE
@@ -49,9 +55,11 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
         super.onCreate(state)
         settings = Settings(this)
         tester = MicTester(this, this)
+        voices = VoiceLoader(this, this)
         setContentView(R.layout.settings)
         findViewById<View>(R.id.back).setOnClickListener { finish() }
         findViewById<View>(R.id.download).setOnClickListener { if (PackDownloads.running) PackDownloads.cancel() else askAndDownload() }
+        findViewById<View>(R.id.voices_load).setOnClickListener { if (voices.running) voices.cancel() else askAndLoadVoices() }
         findViewById<View>(R.id.voices).setOnClickListener { openVoices() }
         findViewById<View>(R.id.test_phone).setOnClickListener { test(Microphone.PHONE) }
         findViewById<View>(R.id.test_car).setOnClickListener { test(Microphone.CAR) }
@@ -78,7 +86,10 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
         PackDownloads.observer = this
         if (PackDownloads.running) PackDownloads.last?.let { onProgress(it) } else showSize()
         showRunning()
+        voices.refresh()
     }
+
+    override fun onDestroy() { voices.close(); super.onDestroy() }
 
     override fun onStop() {
         PackDownloads.observer = null
@@ -123,7 +134,7 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
         showSizeText(needed)
         val missing = StorageCheck.missingBytes(needed, filesDir.usableSpace)
         when {
-            needed == 0L -> Unit
+            needed == 0L -> askAndLoadVoices()
             missing > 0 -> state(getString(R.string.no_space, size(missing)))
             else -> when (currentNetwork(this)) {
                 Network.NONE -> state(getString(R.string.no_network))
@@ -144,6 +155,7 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
     }
 
     private fun download(wifiOnly: Boolean) {
+        meteredAllowed = !wifiOnly
         PackDownloads.start(PackDownloads.packs(Settings.localized(applicationContext), settings, wifiOnly))
         state(getString(R.string.download_keep_open))
         showRunning()
@@ -157,7 +169,11 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
         findViewById<View>(R.id.progress).visibility = if (running) View.VISIBLE else View.GONE
         for (id in intArrayOf(R.id.model_accurate, R.id.model_fast)) findViewById<View>(id).isEnabled = !running
         findViewById<View>(R.id.better).isEnabled = !running && settings.betterPossible
-        if (running) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        keepScreenOn()
+    }
+
+    private fun keepScreenOn() {
+        if (PackDownloads.running || voices.running) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
@@ -182,6 +198,7 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
             },
         )
         showSize()
+        if (summary.complete) loadVoices()
     }
 
     private fun reason(error: PackError?) = getString(
@@ -197,6 +214,59 @@ class SettingsActivity : Activity(), PackDownloads.Observer, MicTester.Events {
     )
 
     // Voices
+
+    private fun askAndLoadVoices() = when (currentNetwork(this)) {
+        Network.NONE -> text(R.id.voices_state).setText(R.string.no_network)
+        Network.WIFI -> { meteredAllowed = false; loadVoices() }
+        Network.METERED -> {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.voices_metered)
+                .setPositiveButton(R.string.download_anyway) { _, _ -> meteredAllowed = true; loadVoices() }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            Unit
+        }
+    }
+
+    private fun loadVoices() {
+        voiceEnd = null
+        voices.load(meteredAllowed)
+        text(R.id.voices_load).setText(R.string.cancel)
+        keepScreenOn()
+    }
+
+    override fun onVoices(states: Map<String, VoiceState>, loading: String?, end: VoiceLoader.End?) {
+        if (end != null) voiceEnd = end
+        text(R.id.voices_load).setText(if (voices.running) R.string.cancel else R.string.voices_load)
+        keepScreenOn()
+        val ui = Locale.forLanguageTag(settings.uiLanguage)
+        if (states.isEmpty()) {
+            text(R.id.voices_state).setText(R.string.voices_no_engine)
+            return
+        }
+        val others = states.filterKeys { it != Languages.THAI }
+        fun count(state: VoiceState) = others.count { it.value == state }
+        val lines = ArrayList<String>()
+        lines.add(
+            getString(
+                when (states[Languages.THAI]) {
+                    VoiceState.READY -> R.string.voices_thai_ready
+                    VoiceState.LOADABLE -> R.string.voices_thai_loadable
+                    else -> R.string.voices_thai_none
+                },
+            ),
+        )
+        lines.add(getString(R.string.voices_count, count(VoiceState.READY), others.size, count(VoiceState.LOADABLE)))
+        val silent = others.filterValues { it == VoiceState.NONE }.keys.map { Languages.name(it, ui) }.sorted()
+        if (silent.isNotEmpty()) lines.add(getString(R.string.voices_none, silent.joinToString(", ")))
+        if (loading != null) lines.add(getString(R.string.voices_loading, Languages.name(loading, ui)))
+        else when (voiceEnd) {
+            VoiceLoader.End.INCOMPLETE -> lines.add(getString(R.string.voices_incomplete))
+            VoiceLoader.End.NO_NETWORK -> lines.add(getString(R.string.voices_network_lost))
+            else -> Unit
+        }
+        text(R.id.voices_state).text = lines.joinToString("\n")
+    }
 
     private fun openVoices() {
         for (action in arrayOf("com.android.settings.TTS_SETTINGS", android.provider.Settings.ACTION_SETTINGS)) {
